@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Чудо cards</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #000;
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            position: relative;
+        }
+
+        /* --- ЭКРАН ЗАГРУЗКИ --- */
+        #loading-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            transition: opacity 0.5s ease;
+        }
+
+        .loading-text h1 {
+            font-size: 36px;
+            font-weight: 800;
+            background: linear-gradient(45deg, #ff4b4b, #ff007f);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        .loading-text p {
+            font-size: 16px;
+            color: #888;
+            text-align: center;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .heart {
+            position: absolute;
+            font-size: 24px;
+            pointer-events: none;
+            animation: fall 3s linear forwards;
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(-10vh) scale(0.5); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(110vh) scale(1.2); opacity: 0; }
+        }
+
+        /* --- ГЛАВНОЕ ПРИЛОЖЕНИЕ --- */
+        #main-app {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            background-color: #0a0a0a;
+        }
+
+        .slide-in-top {
+            animation: slideDown 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+        }
+
+        @keyframes slideDown {
+            0% { transform: translateY(-100%); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+
+        /* --- ПРОФИЛЬ --- */
+        .profile-header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px 20px;
+            background: linear-gradient(180deg, #1a1a1a 0%, #0a0a0a 100%);
+            border-bottom: 1px solid #222;
+        }
+
+        .avatar-container {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: #222;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border: 3px solid #ff4b4b;
+            box-shadow: 0 0 20px rgba(255, 75, 75, 0.3);
+        }
+
+        .avatar-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .avatar-placeholder {
+            font-size: 32px;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .user-name {
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .user-username {
+            font-size: 14px;
+            color: #888;
+        }
+
+        /* --- КОНТЕНТ (ВКЛАДКИ) --- */
+        .view {
+            display: none;
+            flex: 1;
+            align-items: center;justify-content: center;
+            padding: 20px;
+            text-align: center;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .view.active {
+            display: flex;
+        }
+
+        .big-text {
+            font-size: 28px;
+            font-weight: 800;
+            color: #333;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+            line-height: 1.4;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* --- НАВИГАЦИЯ --- */
+        .bottom-nav {
+            position: absolute;
+            bottom: 30px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            z-index: 10;
+        }
+
+        .nav-btn {
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            background: #151515;
+            border: 2px solid #333;
+            color: #fff;
+            font-size: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+
+        .nav-btn.active {
+            background: #ff4b4b;
+            border-color: #ff4b4b;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(255, 75, 75, 0.4);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Экран загрузки -->
+    <div id="loading-screen">
+        <div class="loading-text">
+            <h1>Чудо cards</h1>
+            <p>Mini app</p>
+        </div>
+    </div>
+
+    <!-- Главное приложение -->
+    <div id="main-app">
+        
+        <!-- Вкладка Профиля -->
+        <div id="profile-view" class="view active">
+            <div style="position: absolute; top: 0; left: 0; width: 100%;">
+                <div class="profile-header">
+                    <div class="avatar-container" id="avatar-container">
+                        <!-- Сюда вставится аватарка -->
+                    </div>
+                    <div class="user-name" id="user-name">Загрузка...</div>
+                    <div class="user-username" id="user-username">@loading</div>
+                </div>
+            </div>
+            <div class="big-text" style="margin-top: 150px;">
+                Тут должен быть инвентарь..
+            </div>
+        </div>
+
+        <!-- Вкладка Магазина/Корзины -->
+        <div id="shop-view" class="view">
+            <div class="big-text">
+                Пока здесь ничего нет..
+            </div>
+        </div>
+
+        <!-- Нижняя навигация -->
+        <div class="bottom-nav">
+            <button class="nav-btn" id="btn-shop">🛒</button>
+            <button class="nav-btn active" id="btn-profile">👤</button>
+        </div>
+
+    </div>
+
+    <script>
+        // Инициализация Telegram Web App
+        const tg = window.Telegram.WebApp;
+        tg.expand(); // Разворачиваем приложение на весь экран
+        tg.ready();
+
+        // --- 1. АНИМАЦИЯ СЕРДЕЧЕК (5 в секунду) ---
+        const loadingScreen = document.getElementById('loading-screen');
+        
+        const createHeart = () => {
+            const heart = document.createElement('div');
+            heart.classList.add('heart');
+            heart.innerText = '❤️';
+            // Рандомная позиция по ширине
+            heart.style.left = Math.random() * 100 + 'vw';
+            // Небольшой рандом в размере для красоты
+            heart.style.fontSize = (20 + Math.random() * 20) + 'px';
+            
+            loadingScreen.appendChild(heart);
+
+            // Удаляем сердечко после завершения анимации
+            setTimeout(() => {
+                heart.remove();
+            }, 3000);
+        };
+
+        // Запускаем создание сердечек (200мс = 5 раз в секунду)
+        const heartInterval = setInterval(createHeart, 200);
+
+
+        // --- 2. ЛОГИКА ЗАГРУЗКИ (3 СЕКУНДЫ) ---
+        setTimeout(() => {clearInterval(heartInterval); // Останавливаем сердечки
+            
+            loadingScreen.style.opacity = '0'; // Затухание черного экрана
+            
+            setTimeout(() => {
+                loadingScreen.style.display = 'none';
+                const mainApp = document.getElementById('main-app');
+                mainApp.style.display = 'flex';
+                mainApp.classList.add('slide-in-top'); // Анимация загрузки сверху
+                
+                loadUserData(); // Подгружаем данные пользователя
+            }, 500); // Ждем пока закончится opacity
+            
+        }, 3000); // 3 секунды загрузки
+
+
+        // --- 3. ПОЛУЧЕНИЕ ДАННЫХ ПОЛЬЗОВАТЕЛЯ TELEGRAM ---
+        function loadUserData() {
+            // Пытаемся получить данные из TG, если открыто в браузере - ставим тестовые
+            const user = tg.initDataUnsafe?.user || {
+                first_name: "Неизвестный",
+                last_name: "Герой",
+                username: "chudo_user",
+                photo_url: "" 
+            };
+
+            const nameText = ${user.first_name || ''} ${user.last_name || ''}.trim();
+            document.getElementById('user-name').innerText = nameText || 'Без имени';
+            document.getElementById('user-username').innerText = user.username ? @${user.username} : '';
+
+            const avatarContainer = document.getElementById('avatar-container');
+            if (user.photo_url) {
+                avatarContainer.innerHTML = <img src="${user.photo_url}" alt="Avatar">;
+            } else {
+                // Если нет аватарки, ставим первую букву имени
+                const initial = nameText.charAt(0) || '👤';
+                avatarContainer.innerHTML = <div class="avatar-placeholder">${initial}</div>;
+            }
+        }
+
+
+        // --- 4. НАВИГАЦИЯ НИЖНИХ КНОПОК ---
+        const btnShop = document.getElementById('btn-shop');
+        const btnProfile = document.getElementById('btn-profile');
+        const viewShop = document.getElementById('shop-view');
+        const viewProfile = document.getElementById('profile-view');
+
+        btnShop.addEventListener('click', () => {
+            // Меняем активные кнопки
+            btnProfile.classList.remove('active');
+            btnShop.classList.add('active');
+            // Переключаем окна
+            viewProfile.classList.remove('active');
+            viewShop.classList.add('active');
+            // Легкая вибрация при клике (если поддерживается в TG)
+            tg.HapticFeedback.impactOccurred('light');
+        });
+
+        btnProfile.addEventListener('click', () => {
+            // Меняем активные кнопки
+            btnShop.classList.remove('active');
+            btnProfile.classList.add('active');
+            // Переключаем окна
+            viewShop.classList.remove('active');
+            viewProfile.classList.add('active');
+            // Легкая вибрация при клике
+            tg.HapticFeedback.impactOccurred('light');
+        });
+    </script>
+</body>
+</html>
